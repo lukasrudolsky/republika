@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dobyj.cz · mapa krajů, kterou si kupuješ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Archivo:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E7E9E3;
+  --paper-2:#DEE1D8;
+  --ink:#171A16;
+  --ink-60:rgba(23,26,22,.6);
+  --ink-35:rgba(23,26,22,.35);
+  --ink-12:rgba(23,26,22,.12);
+  --free:#CFD3C8;
+  --free-line:#B7BCAE;
+  --brick:#C24C3C;
+  --teal:#2E7D74;
+  --mustard:#CE9722;
+  --plum:#7B4E86;
+  --cobalt:#41639F;
+  --olive:#6B8A34;
+  --display:'Bricolage Grotesque',system-ui,sans-serif;
+  --body:'Archivo',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--body);
+  font-size:16px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* ---------- header ---------- */
+header{
+  border-bottom:1.5px solid var(--ink);
+  position:sticky;top:0;z-index:40;
+  background:var(--paper);
+}
+.bar{display:flex;align-items:center;gap:16px;height:58px}
+.mark{font-family:var(--display);font-weight:800;font-size:21px;letter-spacing:-.03em;margin-right:auto}
+.mark span{color:var(--brick)}
+.pot{font-family:var(--mono);font-size:12px;letter-spacing:-.02em;color:var(--ink-60);white-space:nowrap}
+.pot b{color:var(--ink);font-weight:700}
+.btn{
+  font-family:var(--body);font-weight:600;font-size:14px;
+  background:var(--ink);color:var(--paper);
+  border:1.5px solid var(--ink);border-radius:2px;
+  padding:9px 16px;cursor:pointer;white-space:nowrap;
+  transition:transform .12s ease, background .12s ease;
+}
+.btn:active{transform:translateY(0)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+:focus-visible{outline:2.5px solid var(--brick);outline-offset:2px}
+@media (hover:hover){
+  .btn:hover{transform:translateY(-1px)}
+  .btn.ghost:hover{background:var(--ink);color:var(--paper)}
+  .reg:hover{filter:brightness(1.12)}
+  tbody tr:hover{background:var(--paper-2)}
+}
+
+/* ---------- ticker ---------- */
+.ticker{border-bottom:1.5px solid var(--ink);background:var(--paper-2);overflow:hidden}
+.ticker-track{display:flex;gap:34px;padding:7px 0;white-space:nowrap;animation:slide 42s linear infinite}
+.ticker-item{font-family:var(--mono);font-size:11.5px;color:var(--ink-60)}
+.ticker-item b{color:var(--ink);font-weight:700}
+.ticker-item i{font-style:normal;color:var(--brick)}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ---------- hero ---------- */
+.hero{padding:44px 0 26px}
+.eyebrow{
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-60);margin:0 0 14px
+}
+h1{
+  font-family:var(--display);font-weight:800;
+  font-size:clamp(34px,7.2vw,66px);line-height:.96;letter-spacing:-.035em;
+  margin:0 0 16px;max-width:16ch;
+}
+h1 em{font-style:normal;color:var(--brick)}
+.lede{font-size:clamp(15px,2.4vw,18px);max-width:52ch;margin:0;color:var(--ink-60)}
+.lede b{color:var(--ink);font-weight:600}
+.hero-stat{
+  display:none;font-family:var(--mono);font-size:12px;color:var(--ink-60);
+  margin:18px 0 0;padding-top:14px;border-top:1.2px solid var(--ink-12)
+}
+.hero-stat b{color:var(--ink);font-weight:700}
+
+/* ---------- layout ---------- */
+.board{display:grid;grid-template-columns:1fr 330px;gap:26px;align-items:start;padding-bottom:52px}
+.mapbox{border:1.5px solid var(--ink);background:var(--paper-2);padding:6px}
+svg.map{display:block;width:100%;height:auto}
+.reg{
+  fill:var(--free);stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;
+  cursor:pointer;transition:fill .2s ease,filter .2s ease;
+}
+.reg.sel{filter:brightness(1.12)}
+.reg.sel{stroke-width:3.4}
+.hatch-layer{fill:url(#hatch);pointer-events:none;stroke:none}
+.lbl{
+  font-family:var(--mono);font-size:13px;font-weight:700;
+  text-anchor:middle;pointer-events:none;fill:var(--ink);
+}
+.lbl.on{fill:#fff}
+.lbl-sub{font-family:var(--mono);font-size:11px;font-weight:400;text-anchor:middle;pointer-events:none;fill:var(--ink-60)}
+.lbl-sub.on{fill:rgba(255,255,255,.82)}
+.lbl-code{font-family:var(--mono);font-size:30px;font-weight:700;text-anchor:middle;pointer-events:none;fill:var(--ink);display:none}
+.lbl-code.on{fill:#fff}
+.lock{font-family:var(--mono);font-size:10px;text-anchor:middle;pointer-events:none;fill:var(--ink-35)}
+.lock.on{fill:rgba(255,255,255,.75)}
+.leader{stroke:var(--ink);stroke-width:1.4;pointer-events:none}
+@keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* ---------- panel ---------- */
+.panel{border:1.5px solid var(--ink);background:var(--paper);position:sticky;top:74px}
+.panel-h{padding:13px 16px;border-bottom:1.5px solid var(--ink);display:flex;align-items:baseline;gap:8px}
+.panel-h h2{font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.02em;margin:0}
+.chip{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border:1.2px solid var(--ink);border-radius:2px;margin-left:auto}
+.chip.free{background:var(--paper-2)}
+.chip.held{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.panel-b{padding:16px}
+.holder-name{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:-.02em;margin:0 0 4px;line-height:1.15}
+.holder-url{font-family:var(--mono);font-size:11.5px;color:var(--brick);text-decoration:none;word-break:break-all}
+.holder-desc{font-size:14px;color:var(--ink-60);margin:10px 0 0}
+.stats{display:flex;gap:20px;margin:16px 0;padding:12px 0;border-top:1.2px solid var(--ink-12);border-bottom:1.2px solid var(--ink-12)}
+.stat-k{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-35);display:block}
+.stat-v{font-family:var(--mono);font-size:17px;font-weight:700}
+.empty{font-size:14px;color:var(--ink-60);margin:0 0 16px}
+.panel .btn{width:100%;padding:13px;min-height:46px}
+.note{font-family:var(--mono);font-size:10.5px;color:var(--ink-35);margin:10px 0 0;line-height:1.5}
+
+/* ---------- table ---------- */
+.section-h{display:flex;align-items:baseline;gap:12px;border-top:1.5px solid var(--ink);padding-top:14px;margin-bottom:8px}
+h3{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.025em;margin:0}
+.section-h span{font-family:var(--mono);font-size:11px;color:var(--ink-35);margin-left:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{
+  font-family:var(--mono);font-weight:400;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-35);text-align:left;padding:8px 10px 8px 0;border-bottom:1.2px solid var(--ink-12)
+}
+td{padding:11px 10px 11px 0;border-bottom:1.2px solid var(--ink-12);vertical-align:middle}
+tbody tr{cursor:pointer}
+.swatch{width:11px;height:11px;border:1.2px solid var(--ink);display:inline-block;vertical-align:-1px;margin-right:9px;border-radius:1px}
+.t-name{font-weight:600}
+.t-holder{color:var(--ink-60)}
+.t-sub{display:none;font-family:var(--mono);font-size:11px;color:var(--ink-35);margin-left:20px}
+.t-amt{font-family:var(--mono);font-weight:700;text-align:right;white-space:nowrap}
+.t-free{font-family:var(--mono);font-size:11px;color:var(--ink-35);text-align:right}
+.hide-sm{display:table-cell}
+
+/* ---------- how ---------- */
+.how{padding:44px 0 60px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:20px}
+.step{border-top:1.5px solid var(--ink);padding-top:12px}
+.step-n{font-family:var(--mono);font-size:11px;color:var(--brick);display:block;margin-bottom:6px}
+.step h4{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:-.02em;margin:0 0 6px}
+.step p{margin:0;font-size:14px;color:var(--ink-60)}
+footer{border-top:1.5px solid var(--ink);padding:20px 0 40px;font-family:var(--mono);font-size:11px;color:var(--ink-35)}
+
+/* ---------- modal ---------- */
+.overlay{
+  position:fixed;inset:0;background:rgba(23,26,22,.55);z-index:60;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.overlay[hidden]{display:none}
+.modal{background:var(--paper);border:1.5px solid var(--ink);width:100%;max-width:400px;max-height:92vh;overflow:auto}
+.modal-h{padding:14px 18px;border-bottom:1.5px solid var(--ink);display:flex;align-items:center}
+.modal-h h2{font-family:var(--display);font-weight:700;font-size:18px;margin:0;letter-spacing:-.02em}
+.x{margin-left:auto;background:none;border:none;font-size:22px;line-height:1;cursor:pointer;color:var(--ink);padding:0 2px}
+.modal-b{padding:18px}
+label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-35);margin:0 0 5px}
+input,textarea{
+  width:100%;font-family:var(--body);font-size:16px;color:var(--ink);
+  background:var(--paper-2);border:1.2px solid var(--ink);border-radius:2px;
+  padding:10px 11px;margin-bottom:14px;resize:none;
+}
+input.money{font-family:var(--mono);font-weight:700;font-size:19px}
+.minline{font-family:var(--mono);font-size:11px;color:var(--ink-60);margin:-8px 0 14px}
+.err{font-family:var(--mono);font-size:11px;color:var(--brick);margin:-8px 0 12px;min-height:0}
+.swatches{display:flex;gap:8px;margin-bottom:16px}
+.sw{width:30px;height:30px;border:1.5px solid var(--ink);border-radius:2px;cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{outline:2.5px solid var(--ink);outline-offset:2px}
+
+@media (max-width:900px){
+  .board{grid-template-columns:1fr;gap:16px}
+  .panel{position:static}
+  .steps{grid-template-columns:1fr;gap:16px}
+  .hero{padding:26px 0 18px}
+  .hide-sm{display:none}
+  .t-sub{display:block}
+  .hero-stat{display:block}
+  .lbl,.lbl-sub,.lock{display:none}
+  .lbl-code{display:block}
+  .bar{height:56px;gap:10px}
+  .pot{display:none}
+  .btn{padding:12px 16px;min-height:44px}
+
+  /* map goes edge to edge so the regions are big enough to tap */
+  .mapbox{margin:0 -20px;border-left:none;border-right:none;padding:10px 6px}
+  .reg{stroke-width:2.2}
+  .reg.sel{stroke-width:5}
+
+  td{padding:13px 8px 13px 0}
+  .panel-b{padding:16px 16px 18px}
+
+  /* modal becomes a bottom sheet */
+  .overlay{align-items:flex-end;padding:0}
+  .modal{max-width:none;max-height:88vh;border-width:1.5px 0 0;animation:sheet .25s ease-out}
+  .modal-h{position:sticky;top:0;background:var(--paper);z-index:2}
+  .modal-b{padding:18px 20px 28px}
+  .x{font-size:28px;padding:4px 6px}
+  #submit{min-height:50px;font-size:15px}
+}
+@keyframes sheet{from{transform:translateY(14%)}to{transform:translateY(0)}}
+body.locked{overflow:hidden}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <div class="mark">dobyj<span>.cz</span></div>
+    <div class="pot">V HŘE <b id="pot">0 Kč</b> · <b id="taken">0</b>/14 krajů</div>
+    <button class="btn" id="cta">Dobýt kraj</button>
+  </div>
+</header>
+
+<div class="ticker"><div class="ticker-track" id="track"></div></div>
+
+<div class="wrap">
+  <section class="hero">
+    <p class="eyebrow">14 krajů · cena jde jen nahoru</p>
+    <h1>Mapa Česka, kterou si <em>koupíš</em>.</h1>
+    <p class="lede">Každý kraj patří jednomu odkazu. <b>Přebít ho stojí aspoň o desetinu víc, než dal ten před tebou.</b> Zaplacené se nevrací, ale prvních 48 hodin ti kraj nikdo nesebere.</p>
+    <p class="hero-stat">V hře <b id="pot-m">0 Kč</b> · obsazeno <b id="taken-m">0</b> ze 14 krajů</p>
+  </section>
+
+  <section class="board">
+    <div class="mapbox">
+      <svg class="map" viewBox="0 0 1000 573" role="img" aria-label="Mapa krajů České republiky">
+        <defs>
+          <pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="0" y2="7" stroke="#B7BCAE" stroke-width="2.2"/>
+          </pattern>
+        </defs>
+        <g id="shapes"></g>
+        <g id="labels"></g>
+      </svg>
+    </div>
+
+    <aside class="panel">
+      <div class="panel-h">
+        <h2 id="p-title">Vyber kraj</h2>
+        <span class="chip free" id="p-chip">volný</span>
+      </div>
+      <div class="panel-b" id="p-body"></div>
+    </aside>
+  </section>
+
+  <section>
+    <div class="section-h">
+      <h3>Žebříček krajů</h3>
+      <span>seřazeno podle částky</span>
+    </div>
+    <table>
+      <thead><tr>
+        <th>Kraj</th><th class="hide-sm">Drží</th><th class="hide-sm" style="text-align:right">Kliků</th><th style="text-align:right">Částka</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+
+  <section class="how">
+    <div class="section-h"><h3>Jak to funguje</h3></div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-n">Krok 1</span>
+        <h4>Vyber si kraj</h4>
+        <p>Volné kraje jsou šrafované. U obsazených vidíš, kdo je drží a kolik za ně dal.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Krok 2</span>
+        <h4>Přeplať držitele</h4>
+        <p>Minimum je aktuální částka plus 10 %, nejméně o 50 Kč. Zaplacené se nevrací, kupuješ si pozici, ne vklad.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">Krok 3</span>
+        <h4>Drž ho a sbírej kliky</h4>
+        <p>Prvních 48 hodin je kraj zamčený jen pro tebe. Pak už tě může přebít kdokoliv a přijde ti upozornění.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer><div class="wrap">Klikatelný prototyp. Data jsou smyšlená, nic se neúčtuje a po obnovení stránky se vše vrátí do výchozího stavu.</div></footer>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <div class="modal-h">
+      <h2 id="m-title">Dobýt kraj</h2>
+      <button class="x" id="close" aria-label="Zavřít">×</button>
+    </div>
+    <div class="modal-b">
+      <label for="f-amt">Tvoje částka</label>
+      <input class="money" id="f-amt" type="number" inputmode="numeric">
+      <p class="minline" id="f-min"></p>
+      <p class="err" id="f-err"></p>
+
+      <label for="f-name">Název projektu</label>
+      <input id="f-name" type="text" placeholder="Např. Šumava Bikes" maxlength="34">
+
+      <label for="f-url">Odkaz</label>
+      <input id="f-url" type="text" placeholder="sumavabikes.cz" maxlength="40">
+
+      <label for="f-desc">Popisek</label>
+      <textarea id="f-desc" rows="2" placeholder="Jedna věta o tom, co děláš." maxlength="110"></textarea>
+
+      <label>Barva na mapě</label>
+      <div class="swatches" id="sw"></div>
+
+      <button class="btn" id="submit">Zabrat kraj</button>
+          <p class="note">Platba je jednorázová a nevratná. V prototypu se nic neúčtuje.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const REGIONS = [{"id": "CZ010", "short": "Praha", "code": "PHA", "cx": 352.4, "cy": 226.6, "lx": 252.0, "ly": 206.0, "d": "M320.1 230.2L323.2 215L357 202.3L385.8 223L377 241.3L360.1 240.4L336.4 254.6L320.1 230.2Z", "leader": [293, 212, 320, 222]}, {"id": "CZ020", "short": "Středočeský", "code": "STČ", "cx": 257.8, "cy": 226.6, "lx": 433.7, "ly": 252.2, "d": "M451.2 122L448.4 131.6L452.1 147.2L447.1 159.1L463.2 174.3L483.6 176.5L487 195.5L484.4 206.8L494.3 216.8L489.8 223L487 235.4L507.6 253.1L503.1 273.9L490.9 288.2L463.4 299.8L457 312.8L464.2 321.8L463.6 327.9L451.4 334.4L427.7 333.9L419.4 345.5L395.4 331.3L376.2 352.7L319.1 342.3L297.6 349.5L287.9 343.9L271.4 354.9L246.6 353.6L244.2 329.2L256.3 309.9L251.3 288.8L254.1 261.4L230 243L196.2 231.9L193.6 223L210.6 200.5L231.2 189.5L260.6 184.3L282.9 163.5L317.2 165.3L334 159.2L336.4 145L349.5 137.8L353.4 126.2L371.2 132.1L384.1 128.7L393.9 115.9L403.1 116.8L419 103.5L430.1 105.2L451.2 122ZM320.1 230.2L336.4 254.6L360.1 240.4L377 241.3L385.8 223L357 202.3L323.2 215L320.1 230.2Z"}, {"id": "CZ031", "short": "Jihočeský", "code": "JHČ", "cx": 368.1, "cy": 447.4, "lx": 333.3, "ly": 452.6, "d": "M419.4 345.5L414.2 383.1L418.3 398.4L443.5 410.1L451.7 420.5L478.8 423L483 436.1L490.7 441.8L512.6 442.8L516.4 452.1L506.1 471.5L516.4 483.7L509.8 492.7L482.9 476.3L457.6 482.8L447.9 472.4L430.5 468.7L424.4 523.7L402.4 523.8L389.9 543.3L383.7 567L351.2 555.1L330.8 572.7L294.9 564.7L285.1 554.9L287.5 549.5L282.4 540.4L257.5 524L242.2 499.8L232.9 497.4L214.9 479L222.9 441.4L237.3 430.6L238.1 410.4L248.6 389.9L246.6 353.6L271.4 354.9L287.9 343.9L297.6 349.5L319.1 342.3L376.2 352.7L395.4 331.3L419.4 345.5Z"}, {"id": "CZ032", "short": "Plzeňský", "code": "PLZ", "cx": 160.9, "cy": 349.8, "lx": 165.1, "ly": 325.0, "d": "M193.6 223L196.2 231.9L230 243L254.1 261.4L251.3 288.8L256.3 309.9L244.2 329.2L248.6 389.9L238.1 410.4L237.3 430.6L222.9 441.4L214.9 479L206.2 482.9L194.9 476.1L188.9 456.7L162.7 441.5L158.5 431.7L134.8 401.2L123.1 392.6L102.3 391.3L78.9 362.3L79.3 352.5L73 347.1L61.5 315.5L44.5 297.5L53.7 290.6L66.7 263.8L122.9 257.7L146.5 236.8L166.9 238.3L177.8 219.2L193.6 223Z"}, {"id": "CZ041", "short": "Karlovarský", "code": "KVK", "cx": 101.7, "cy": 196.6, "lx": 98.3, "ly": 204.1, "d": "M125.5 149.3L166 163.1L168 190.9L177.8 219.2L166.9 238.3L146.5 236.8L122.9 257.7L66.7 263.8L57.9 256.7L56.4 247.7L23.7 228.7L23.8 223L15.6 216L15.3 202.7L8.9 191.6L1.6 185.7L3.9 176.6L0 169.1L11.7 169.9L32.5 201.7L35.3 185.7L45.7 168.2L71.5 148.6L89.2 148.9L106.7 138.1L125.5 149.3Z"}, {"id": "CZ042", "short": "Ústecký", "code": "ÚLK", "cx": 257.0, "cy": 117.2, "lx": 249.9, "ly": 125.0, "d": "M354.1 2.6L368.6 15.4L366.4 30L375.9 30.3L373 45.2L362.5 58.1L349.2 58.3L333.9 89.3L353.4 126.2L349.5 137.8L336.4 145L334 159.2L317.2 165.3L282.9 163.5L260.6 184.3L231.2 189.5L210.6 200.5L193.6 223L177.8 219.2L168 190.9L166 163.1L125.5 149.3L139.6 126.2L160.2 125.8L170.6 108L178.7 108.5L190.5 96.3L200.3 102.5L207.5 96.6L213.4 80.1L229.8 74.4L259.5 74.2L278.7 55.8L337 35.5L338.8 29.7L321.2 14.1L328.4 0L342.8 6.8L354.1 2.6Z"}, {"id": "CZ051", "short": "Liberecký", "code": "LBK", "cx": 425.9, "cy": 76.2, "lx": 449.1, "ly": 72.9, "d": "M471.4 35.8L486 62L496.1 57.6L508.7 63.2L520.9 122L499.7 120L489 130.5L451.2 122L430.1 105.2L419 103.5L403.1 116.8L393.9 115.9L384.1 128.7L371.2 132.1L353.4 126.2L333.9 89.3L349.2 58.3L362.5 58.1L373 45.2L395.2 53.1L403.3 42.3L427.7 42.2L430.8 23L426.8 13.9L431.3 9L453.9 10.5L469.9 19.9L471.4 35.8Z"}, {"id": "CZ052", "short": "Královéhradecký", "code": "HKK", "cx": 535.1, "cy": 153.1, "lx": 559.4, "ly": 155.4, "d": "M593.5 90.1L606 96.9L614.1 89.3L627 92.3L640.5 104L634.9 122L608.9 144.1L644.4 171.8L658.8 191.4L663.5 209.3L651.7 205.2L628.8 223L622.7 231L610.5 232.7L594.4 223L574.2 206.3L552.7 210.4L542.3 203.5L532.7 211.8L512.6 209.8L494.3 216.8L484.4 206.8L487 195.5L483.6 176.5L463.2 174.3L447.1 159.1L452.1 147.2L448.4 131.6L451.2 122L489 130.5L499.7 120L520.9 122L508.7 63.2L542.3 71.5L550.3 71L558.5 86.7L575.1 85.6L580.6 102.8L593.5 90.1Z"}, {"id": "CZ053", "short": "Pardubický", "code": "PAK", "cx": 596.8, "cy": 270.0, "lx": 638.3, "ly": 277.9, "d": "M696.7 334.1L662.1 328.2L635.9 338.3L611.4 319.3L578.6 304.4L569.7 312.4L561.3 310.9L542.3 292.7L503.1 273.9L507.6 253.1L487 235.4L489.8 223L494.3 216.8L512.6 209.8L532.7 211.8L542.3 203.5L552.7 210.4L574.2 206.3L594.4 223L610.5 232.7L622.7 231L628.8 223L651.7 205.2L663.5 209.3L682.1 218.5L705.5 196.6L696.4 234.1L684.5 244.7L690.2 266.1L687.8 280.7L702.1 309.9L696.7 334.1Z"}, {"id": "CZ063", "short": "Vysočina", "code": "VYS", "cx": 519.2, "cy": 373.0, "lx": 530.3, "ly": 374.4, "d": "M561.3 310.9L569.7 312.4L578.6 304.4L611.4 319.3L635.9 338.3L637.8 352.7L633.5 364.1L612.1 381.9L619.4 399.6L610.6 451.8L593.4 461.8L570.2 460.6L542.3 476L516.4 483.7L506.1 471.5L516.4 452.1L512.6 442.8L490.7 441.8L483 436.1L478.8 423L451.7 420.5L443.5 410.1L418.3 398.4L414.2 383.1L419.4 345.5L427.7 333.9L451.4 334.4L463.6 327.9L464.2 321.8L457 312.8L463.4 299.8L490.9 288.2L503.1 273.9L542.3 292.7L561.3 310.9Z"}, {"id": "CZ064", "short": "Jihomoravský", "code": "JHM", "cx": 681.1, "cy": 443.3, "lx": 679.7, "ly": 451.7, "d": "M696.7 334.1L689.7 342.9L694.7 351L697.9 378L707.2 380.7L711.5 373.7L709.2 361.3L716.4 358.8L730.6 386.9L743 395.6L749.4 408.4L747.1 419.6L752.5 436L747.8 450.5L784.7 478.3L803.5 483.1L821.6 505L806.8 513.2L792.9 508.5L784.5 514.4L753.2 502.3L731.7 527.4L716.9 559.4L708.5 538.1L682.5 532.5L661.1 517.2L648 517.3L636 530.2L623 532.7L588.7 527.6L555 503.5L541.1 505.5L509.8 492.7L516.4 483.7L542.3 476L570.2 460.6L593.4 461.8L610.6 451.8L619.4 399.6L612.1 381.9L633.5 364.1L637.8 352.7L635.9 338.3L662.1 328.2L696.7 334.1Z"}, {"id": "CZ071", "short": "Olomoucký", "code": "OLK", "cx": 720.4, "cy": 270.2, "lx": 759.9, "ly": 333.2, "d": "M789.4 183.6L787.6 191.4L764.1 206.8L759.9 223L751.5 240.2L754.1 253.8L749 265.2L755.5 279.2L763.2 282.7L778.7 275.1L782.6 287.8L796.3 274.3L802.3 292.2L825.2 300L829.2 315.4L861.5 348.1L845.9 356.6L839.2 370.4L827 367.6L818.6 378.6L796.1 387.7L778.1 380.5L776 393.7L749.4 408.4L743 395.6L730.6 386.9L716.4 358.8L709.2 361.3L711.5 373.7L707.2 380.7L697.9 378L694.7 351L689.7 342.9L696.7 334.1L702.1 309.9L687.8 280.7L690.2 266.1L684.5 244.7L696.4 234.1L705.5 196.6L728.2 188.5L726.3 174.8L706.9 147.5L712.1 138.9L753.8 154.6L789.4 183.6Z"}, {"id": "CZ072", "short": "Zlínský", "code": "ZLK", "cx": 821.7, "cy": 427.8, "lx": 823.1, "ly": 434.0, "d": "M933.6 380.5L931.9 392.3L921.6 399.3L898.4 410.6L883.8 462.2L863.7 468.1L855.8 487L842.3 489.6L821.6 505L803.5 483.1L784.7 478.3L747.8 450.5L752.5 436L747.1 419.6L749.4 408.4L776 393.7L778.1 380.5L796.1 387.7L818.6 378.6L827 367.6L839.2 370.4L845.9 356.6L861.5 348.1L917.5 360.8L933.6 380.5Z"}, {"id": "CZ080", "short": "Moravskoslezský", "code": "MSK", "cx": 878.0, "cy": 274.7, "lx": 888.0, "ly": 300.5, "d": "M879.1 227L892.7 242.7L903.8 244.6L919.7 259.1L925.9 255.4L959.1 262.6L959.7 282.2L966.5 303.4L992.7 317.9L1000 352.9L985.2 358.4L957.8 356.2L941.8 378.5L933.6 380.5L917.5 360.8L861.5 348.1L829.2 315.4L825.2 300L802.3 292.2L796.3 274.3L782.6 287.8L778.7 275.1L763.2 282.7L755.5 279.2L749 265.2L754.1 253.8L751.5 240.2L759.9 223L764.1 206.8L787.6 191.4L789.4 183.6L816.9 180L828.6 169.1L833.4 171L837.5 192.3L816.2 206.4L835.3 223L841.8 236.1L856.2 247.6L878.9 239.4L876 231.6L879.1 227Z"}];
+
+const COLORS = ['#C24C3C','#2E7D74','#CE9722','#7B4E86','#41639F','#6B8A34'];
+
+// 1. pad = jak se kraj jmenuje, 4. pad = "Prebit ___"
+const NAMES = {
+  CZ010:['Praha','Prahu'],
+  CZ063:['Kraj Vysočina','Vysočinu']
+};
+const nom = r => (NAMES[r.id] ? NAMES[r.id][0] : r.short + ' kraj');
+const acc = r => (NAMES[r.id] ? NAMES[r.id][1] : r.short + ' kraj');
+
+const H = 3600000, NOW = Date.now();
+
+// zamek: 48 h od zabrani. V ukazkovych datech ma vetsina kraju uz vyprseno,
+// aby slo klikat, dva jsou schvalne jeste zamcene.
+const state = {
+  CZ010:{title:'Skládačka',url:'skladacka.cz',desc:'Plánovač směn pro kavárny a bistra.',amount:12400,clicks:9840,color:'#C24C3C',until:NOW + 31*H},
+  CZ064:{title:'Pod Špilberkem',url:'podspilberkem.cz',desc:'Moravská vína z malých vinařství, rozvoz po Brně do dvou hodin.',amount:8200,clicks:5120,color:'#7B4E86',until:NOW - 20*H},
+  CZ080:{title:'Halda Coworking',url:'halda.works',desc:'Coworking v bývalé strojovně, 60 míst a vlastní pražírna.',amount:5100,clicks:3380,color:'#2E7D74',until:NOW - 6*H},
+  CZ031:{title:'Šumava Bikes',url:'sumavabikes.cz',desc:'Půjčovna elektrokol se svozem na hřebeny.',amount:3300,clicks:2410,color:'#6B8A34',until:NOW - 90*H},
+  CZ032:{title:'Kotel Servis',url:'kotelservis.cz',desc:'Revize a servis kotlů do 48 hodin.',amount:1900,clicks:1560,color:'#41639F',until:NOW - 120*H},
+  CZ052:{title:'Chalupy Krkonoše',url:'chalupy-krkonose.cz',desc:'Chalupy k pronájmu bez provize.',amount:1450,clicks:1180,color:'#CE9722',until:NOW - 60*H},
+  CZ072:{title:'Baťovka Design',url:'batovka.design',desc:'Grafické studio ve Zlíně.',amount:900,clicks:740,color:'#C24C3C',until:NOW + 7*H},
+  CZ051:{title:'Ještěd Foto',url:'jestedfoto.cz',desc:'Svatební a portrétní fotograf.',amount:640,clicks:520,color:'#2E7D74',until:NOW - 200*H},
+  CZ071:{title:'Tvarůžky Box',url:'tvaruzkybox.cz',desc:'Předplatné olomouckých tvarůžků.',amount:410,clicks:295,color:'#CE9722',until:NOW - 30*H}
+};
+
+const feed = [
+  {t:'Skládačka', r:'Praha', a:12400, ago:'před 2 h'},
+  {t:'Halda Coworking', r:'Moravskoslezský kraj', a:5100, ago:'před 5 h'},
+  {t:'Tvarůžky Box', r:'Olomoucký kraj', a:410, ago:'včera'},
+  {t:'Pod Špilberkem', r:'Jihomoravský kraj', a:8200, ago:'včera'},
+  {t:'Ještěd Foto', r:'Liberecký kraj', a:640, ago:'před 2 dny'}
+];
+
+let selected = 'CZ010';
+let pickedColor = COLORS[0];
+
+const kc = n => n.toLocaleString('cs-CZ') + ' Kč';
+
+// prihoz: aspon +10 %, minimalne o 50 Kc. Volny kraj startuje na 100 Kc.
+const minBid = h => h ? Math.max(h.amount + 50, Math.ceil(h.amount * 1.1)) : 100;
+const locked = h => !!h && h.until > Date.now();
+const leftIn = h => {
+  const ms = h.until - Date.now();
+  const hrs = Math.ceil(ms / H);
+  return hrs > 48 ? Math.ceil(hrs / 24) + ' dní' : hrs + ' h';
+};
+const $ = id => document.getElementById(id);
+
+/* ---- map ---- */
+function drawMap(){
+  const shapes = REGIONS.map(r =>
+    `<path class="reg" id="s-${r.id}" d="${r.d}" fill-rule="evenodd" tabindex="0" role="button" aria-label="${r.short}"><title>${r.short}</title></path>`
+  ).join('');
+  const hatch = REGIONS.map(r => `<path class="hatch-layer" id="h-${r.id}" d="${r.d}" fill-rule="evenodd"/>`).join('');
+  $('shapes').innerHTML = shapes + hatch;
+  $('labels').innerHTML = REGIONS.map(r =>
+    (r.leader ? `<line class="leader" x1="${r.leader[0]}" y1="${r.leader[1]}" x2="${r.leader[2]}" y2="${r.leader[3]}"/>` : '') +
+    `<text class="lbl" id="t-${r.id}" x="${r.lx}" y="${r.ly}"></text>
+     <text class="lbl-sub" id="u-${r.id}" x="${r.lx}" y="${r.ly + 15}"></text>
+     <text class="lbl-code" id="c-${r.id}" x="${r.lx}" y="${r.ly + 9}">${r.code}</text>
+     <text class="lock" id="k-${r.id}" x="${r.lx}" y="${r.ly + 28}"></text>`
+  ).join('');
+
+  REGIONS.forEach(r => {
+    const el = $('s-' + r.id);
+    el.addEventListener('click', () => select(r.id, true));
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(r.id, true); }
+    });
+  });
+}
+
+function paint(){
+  REGIONS.forEach(r => {
+    const h = state[r.id];
+    const shape = $('s-' + r.id);
+    shape.style.fill = h ? h.color : 'var(--free)';
+    shape.classList.toggle('sel', r.id === selected);
+    $('h-' + r.id).style.display = h ? 'none' : '';
+    const t = $('t-' + r.id), u = $('u-' + r.id);
+    const inside = !!h && !r.leader;
+    t.textContent = r.short;
+    t.classList.toggle('on', inside);
+    u.textContent = h ? kc(h.amount) : 'volno';
+    u.classList.toggle('on', inside);
+    $('c-' + r.id).classList.toggle('on', inside);
+    const k = $('k-' + r.id);
+    k.textContent = locked(h) ? 'zamčeno ' + leftIn(h) : '';
+    k.classList.toggle('on', inside);
+  });
+}
+
+/* ---- panel ---- */
+function renderPanel(){
+  const r = REGIONS.find(x => x.id === selected);
+  const h = state[selected];
+  $('p-title').textContent = nom(r);
+  const chip = $('p-chip');
+  chip.textContent = h ? 'obsazeno' : 'volno';
+  chip.className = 'chip ' + (h ? 'held' : 'free');
+
+  const lock = locked(h);
+  $('p-body').innerHTML = h ? `
+    <p class="holder-name">${h.title}</p>
+    <a class="holder-url" href="#" onclick="return false">${h.url}</a>
+    <p class="holder-desc">${h.desc}</p>
+    <div class="stats">
+      <div><span class="stat-k">Drží za</span><span class="stat-v">${kc(h.amount)}</span></div>
+      <div><span class="stat-k">Kliků</span><span class="stat-v">${h.clicks.toLocaleString('cs-CZ')}</span></div>
+      <div><span class="stat-k">Zámek</span><span class="stat-v">${lock ? leftIn(h) : 'padl'}</span></div>
+    </div>
+    <button class="btn" onclick="openModal()" ${lock ? 'disabled' : ''}>
+      ${lock ? 'Zamčeno ještě ' + leftIn(h) : 'Přebít za ' + kc(minBid(h))}
+    </button>
+    <p class="note">${lock
+      ? 'Držitel má prvních 48 hodin jistotu. Pak ho může přebít kdokoliv za ' + kc(minBid(h)) + ' a výš.'
+      : 'Zaplacené se nevrací. Kupuješ si pozici na mapě, ne vklad, který by ti někdo posílal zpátky.'}</p>
+  ` : `
+    <p class="empty">Zatím to nikdo nedrží. Nastavíš první cenu a další už musí dát aspoň o desetinu víc.</p>
+    <button class="btn" onclick="openModal()">Zabrat od 100 Kč</button>
+    <p class="note">Volné kraje jdou od stovky. Čím dřív do toho jdeš, tím levněji se drží.</p>
+  `;
+}
+
+function renderTable(){
+  const sorted = [...REGIONS].sort((a,b) => (state[b.id]?.amount || -1) - (state[a.id]?.amount || -1));
+  $('rows').innerHTML = sorted.map(r => {
+    const h = state[r.id];
+    return `<tr onclick="select('${r.id}', true)">
+      <td><span class="swatch" style="background:${h ? h.color : 'var(--free)'}"></span><span class="t-name">${r.short}</span>${h ? `<span class="t-sub">${h.title}${locked(h) ? ' · zamčeno' : ''}</span>` : ''}</td>
+      <td class="t-holder hide-sm">${h ? h.title + (locked(h) ? ' <span style="color:var(--ink-35)">· zamčeno ' + leftIn(h) + '</span>' : '') : '—'}</td>
+      <td class="hide-sm t-amt" style="font-weight:400;color:var(--ink-60)">${h ? h.clicks.toLocaleString('cs-CZ') : '—'}</td>
+      <td class="${h ? 't-amt' : 't-free'}">${h ? kc(h.amount) : 'volno'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderStats(){
+  const held = Object.values(state);
+  const pot = kc(held.reduce((s,h) => s + h.amount, 0));
+  $('pot').textContent = pot;
+  $('pot-m').textContent = pot;
+  $('taken').textContent = held.length;
+  $('taken-m').textContent = held.length;
+}
+
+function renderTicker(){
+  const one = feed.map(f =>
+    `<span class="ticker-item"><i>${f.r}</i> · <b>${f.t}</b> · <b>${kc(f.a)}</b> · ${f.ago}</span>`
+  ).join('');
+  $('track').innerHTML = one + one;
+}
+
+function select(id, scroll){
+  selected = id;
+  paint(); renderPanel();
+  if (scroll && window.matchMedia('(max-width:900px)').matches) {
+    document.querySelector('.panel').scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth',
+      block: 'center'
+    });
+  }
+}
+
+/* ---- modal ---- */
+function openModal(){
+  const h = state[selected];
+  if (locked(h)) return;
+  const min = minBid(h);
+  const r = REGIONS.find(x => x.id === selected);
+  $('m-title').textContent = (h ? 'Přebít ' : 'Zabrat ') + acc(r);
+  $('submit').textContent = (h ? 'Přebít ' : 'Zabrat ') + acc(r);
+  $('f-amt').value = min;
+  $('f-amt').min = min;
+  $('f-min').textContent = h
+    ? `Minimum ${kc(min)}. ${h.title} drží za ${kc(h.amount)}, příhoz je aspoň 10 %.`
+    : `Minimum ${kc(min)}, zatím to nikdo nedrží.`;
+  $('f-err').textContent = '';
+  $('overlay').hidden = false;
+  document.body.classList.add('locked');
+  $('f-amt').focus();
+}
+function closeModal(){
+  $('overlay').hidden = true;
+  document.body.classList.remove('locked');
+}
+
+function drawSwatches(){
+  $('sw').innerHTML = COLORS.map((c,i) =>
+    `<button class="sw" style="background:${c}" data-c="${c}" aria-pressed="${i===0}" aria-label="Barva ${i+1}"></button>`
+  ).join('');
+  $('sw').querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => {
+    pickedColor = b.dataset.c;
+    $('sw').querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b));
+  }));
+}
+
+function submit(){
+  const h = state[selected];
+  const min = minBid(h);
+  const amt = parseInt($('f-amt').value, 10);
+  const name = $('f-name').value.trim();
+  if (!amt || amt < min) { $('f-err').textContent = `Musíš dát aspoň ${kc(min)}.`; return; }
+  if (!name) { $('f-err').textContent = 'Doplň název projektu.'; return; }
+
+  const r = REGIONS.find(x => x.id === selected);
+  state[selected] = {
+    title: name,
+    url: $('f-url').value.trim() || 'bez-odkazu.cz',
+    desc: $('f-desc').value.trim() || 'Zatím bez popisku.',
+    amount: amt,
+    clicks: 0,
+    color: pickedColor,
+    until: Date.now() + 48 * H
+  };
+  feed.unshift({t:name, r:nom(r), a:amt, ago:'právě teď'});
+  feed.pop();
+
+  ['f-name','f-url','f-desc'].forEach(i => $(i).value = '');
+  closeModal();
+  renderAll();
+  const shape = $('s-' + selected);
+  shape.style.transformOrigin = `${r.cx}px ${r.cy}px`;
+  shape.style.animation = 'pop .45s ease';
+  setTimeout(() => shape.style.animation = '', 500);
+}
+
+function renderAll(){ paint(); renderPanel(); renderTable(); renderStats(); renderTicker(); }
+
+drawMap(); drawSwatches(); renderAll();
+$('cta').addEventListener('click', () => {
+  if (locked(state[selected])) {
+    const free = REGIONS.find(r => !locked(state[r.id]));
+    if (free) select(free.id, true);
+  }
+  openModal();
+});
+$('close').addEventListener('click', closeModal);
+$('submit').addEventListener('click', submit);
+$('overlay').addEventListener('click', e => { if (e.target === $('overlay')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
